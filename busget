@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Premium – Droits réservés</title>
+<style>
+body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, #0d1726, #1a2b44);
+    color: #e0f0ff;
+    margin: 0;
+    min-height: 100vh;
+}
+header {
+    background: #0a1425;
+    padding: 1.2rem;
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #ffd700;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    position: relative;
+}
+.legal {
+    position: absolute;
+    right: 20px;
+    bottom: 8px;
+    font-size: 0.75rem;
+    color: #a0c0ff;
+    opacity: 0.7;
+}
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+}
+.box, .detail-card {
+    background: rgba(20, 35, 58, 0.92);
+    backdrop-filter: blur(12px);
+    padding: 1.5rem;
+    border-radius: 16px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+    border: 1px solid rgba(212,175,55,0.12);
+}
+input, button {
+    border-radius: 10px;
+    border: none;
+    padding: 0.9rem 1rem;
+    font-size: 1rem;
+}
+input {
+    background: rgba(255,255,255,0.08);
+    color: white;
+    width: 100%;
+    margin: 0.5rem 0;
+    box-sizing: border-box;
+}
+button {
+    background: #d4af37;
+    color: #0f1c2e;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.22s;
+}
+button:hover {
+    background: #e6c24f;
+    transform: translateY(-1px);
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1.4rem;
+}
+.card {
+    background: rgba(25, 42, 68, 0.94);
+    border-radius: 16px;
+    padding: 1.4rem;
+    transition: all 0.28s ease;
+    box-shadow: 0 6px 25px rgba(0,0,0,0.4);
+    border: 1px solid rgba(212,175,55,0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 300px;
+}
+.card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.55);
+}
+.progress {
+    height: 10px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 5px;
+    margin: 0.8rem 0;
+    overflow: hidden;
+}
+.progress-bar {
+    height: 100%;
+    transition: width 0.6s ease;
+}
+.positive  { color: #4ade80; }
+.warning   { color: #fbbf24; }
+.negative  { color: #f87171; }
+.gold      { color: #ffd700; }
+.total-remaining, .forecast-card {
+    background: rgba(20, 35, 58, 0.95);
+    border-radius: 16px;
+    padding: 1.8rem;
+    text-align: center;
+    margin-top: 2rem;
+    border: 2px solid rgba(212,175,55,0.3);
+}
+.expense-item {
+    background: rgba(30, 50, 80, 0.7);
+    padding: 0.9rem;
+    border-radius: 10px;
+    margin: 0.6rem 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+}
+/* Modal facture */
+#receiptModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+#receiptBox {
+    background: #16263d;
+    padding: 1.5rem;
+    border-radius: 14px;
+    max-width: 92%;
+    max-height: 92%;
+    overflow: auto;
+    position: relative;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+}
+#receiptBox img {
+    max-width: 100%;
+    cursor: zoom-in;
+    transition: transform 0.25s;
+}
+.closeBtn {
+    position: absolute;
+    top: 12px;
+    right: 15px;
+    background: #e63946;
+    color: white;
+    border: none;
+    padding: 0.5rem 0.9rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+footer {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: #8aa4d8;
+    font-size: 0.82rem;
+    opacity: 0.75;
+}
+</style>
+</head>
+<body>
+
+<header>💰 Budget Premium
+<div class="legal">Site protégé – Tous droits réservés AD</div>
+</header>
+
+<div class="container">
+
+<div class="box">
+    <strong>💼 Salaire mensuel net</strong>
+    <input type="number" id="salaryInput" placeholder="Montant en €">
+    <button onclick="updateSalary()">Enregistrer</button>
+</div>
+
+<div class="box">
+    <strong>➕ Nouvelle catégorie</strong>
+    <input type="text" id="newCatName" placeholder="Ex : Courses, Essence, Loisirs">
+    <input type="number" id="newCatBudget" placeholder="Budget alloué (€)">
+    <button onclick="addCategory()">Ajouter catégorie</button>
+</div>
+
+<div id="dashboard" class="grid"></div>
+<div id="detail" style="display:none;"></div>
+
+</div>
+
+<!-- MODAL FACTURE -->
+<div id="receiptModal">
+<div id="receiptBox">
+<button class="closeBtn" onclick="closeReceipt()">✖ Fermer</button>
+<div id="receiptContent"></div>
+</div>
+</div>
+
+<footer>
+Application protégée – Droits d'auteur et propriété intellectuelle réservés AD © 2025–2026
+</footer>
+
+<script>
+let data = JSON.parse(localStorage.getItem("budgetPremium")) || {salary:0, categories:[]};
+
+function save(){ localStorage.setItem("budgetPremium", JSON.stringify(data)); }
+
+function updateSalary(){
+    const val = parseFloat(document.getElementById("salaryInput").value);
+    if(!isNaN(val) && val>=0){ data.salary = val; save(); renderDashboard(); }
+}
+
+function addCategory(){
+    const name = document.getElementById("newCatName").value.trim();
+    const budget = parseFloat(document.getElementById("newCatBudget").value);
+    if(name && !isNaN(budget) && budget>0){
+        data.categories.push({name, budget, expenses:[]});
+        save(); renderDashboard();
+        document.getElementById("newCatName").value="";
+        document.getElementById("newCatBudget").value="";
+    } else { alert("Veuillez entrer un nom et un budget valide (> 0)."); }
+}
+
+function getSpent(cat){ return cat.expenses.reduce((sum,e)=>sum+Number(e.amount||0),0); }
+function getRemaining(cat){ return cat.budget - getSpent(cat); }
+function getTotalSpent(){ return data.categories.reduce((sum,cat)=>sum+getSpent(cat),0); }
+function getTotalRemaining(){ return data.salary - getTotalSpent(); }
+
+function renderDashboard(){
+    document.getElementById("detail").style.display="none";
+    const dash=document.getElementById("dashboard");
+    dash.style.display="grid";
+    dash.innerHTML="";
+
+    data.categories.forEach((cat,index)=>{
+        const spent = getSpent(cat);
+        const rem = getRemaining(cat);
+        const perc = cat.budget>0?(spent/cat.budget)*100:0;
+        const color = perc<=60?"#4ade80": perc<=85?"#fbbf24":"#f87171";
+        const remClass = rem>=0?(rem>cat.budget*0.2?"positive":"warning"):"negative";
+
+        dash.innerHTML += `
+        <div class="card">
+            <h3>${cat.name}</h3>
+            <div style="display:flex; justify-content:space-between; font-size:0.95rem;">
+                <span>Budget</span>
+                <input type="number" value="${cat.budget.toFixed(2)}" style="width:80px;" onchange="updateCategoryBudget(${index}, this.value)">
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:${Math.min(perc,100)}%; background:${color};"></div></div>
+            <div style="display:flex; justify-content:space-between; font-size:0.92rem;">
+                <span>Dépensé</span><span>${spent.toFixed(2)} €</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.92rem;">
+                <span>Reste à dépenser</span><span class="${remClass}">${rem.toFixed(2)} €</span>
+            </div>
+            <div style="margin-top:0.8rem; display:flex; justify-content:space-between;">
+                <button onclick="renderDetail(${index})" style="flex:1; margin-right:0.5rem;">Détails</button>
+                <button onclick="deleteCategory(${index})" style="flex:1; background:#e63946; color:white;">Supprimer</button>
+            </div>
+        </div>`;
+    });
+
+    // Total restant global
+    const totalRem=getTotalRemaining();
+    const totalClass=totalRem>=0?"positive":"negative";
+    const totalText=totalRem>=0?`+${totalRem.toFixed(2)}`:`-${Math.abs(totalRem).toFixed(2)}`;
+
+    dash.innerHTML += `
+    <div class="total-remaining" style="grid-column:1/-1;">
+        <h2>Restant global du salaire</h2>
+        <div style="font-size:2.3rem; font-weight:bold;" class="${totalClass}">${totalText} €</div>
+        <div style="margin-top:0.7rem; opacity:0.9;">Salaire : ${data.salary.toFixed(2)} € – Somme des dépenses : ${getTotalSpent().toFixed(2)} €</div>
+    </div>`;
+
+    // Prévisionnel global basé sur le salaire et budgets
+    const forecast = data.salary - data.categories.reduce((sum,cat)=>sum+cat.budget,0);
+    const forecastClass = forecast>=0?"positive":"negative";
+    const forecastText = forecast>=0?`+${forecast.toFixed(2)}`:`-${Math.abs(forecast).toFixed(2)}`;
+    dash.innerHTML += `
+    <div class="forecast-card" style="grid-column:1/-1;">
+        <h2>Prévisionnel si tous les budgets atteints à 100%</h2>
+        <div style="font-size:2rem; font-weight:bold;" class="${forecastClass}">${forecastText} €</div>
+    </div>`;
+}
+
+function updateCategoryBudget(index,value){
+    const val = parseFloat(value);
+    if(!isNaN(val) && val>=0){ data.categories[index].budget=val; save(); renderDashboard(); }
+}
+
+// Fonctions détails / dépenses
+function renderDetail(index){
+    const cat = data.categories[index];
+    if(!cat) return;
+    document.getElementById("dashboard").style.display="none";
+    const detail = document.getElementById("detail");
+    detail.style.display="block";
+    const spent = getSpent(cat);
+    const rem = getRemaining(cat);
+    const remClass = rem>=0?(rem>cat.budget*0.2?"positive":"warning"):"negative";
+
+    let expensesHTML = cat.expenses.length===0?"<p style='opacity:0.7;text-align:center;'>Aucune dépense enregistrée pour le moment</p>":"";
+    cat.expenses.forEach((exp,i)=>{
+        expensesHTML += `<div class="expense-item">
+            <button onclick="openReceipt(${index},${i})" style="background:none;border:none;color:#a0c0ff;flex:1;text-align:left;">${exp.name} — ${Number(exp.amount).toFixed(2)} €</button>
+            <button onclick="deleteExpense(${index},${i})" style="background:#e63946;color:white;padding:0.5rem 0.9rem;">×</button>
+        </div>`;
+    });
+
+    detail.innerHTML = `
+    <div class="detail-card">
+        <button onclick="renderDashboard()" style="margin-bottom:1rem;">← Retour au dashboard</button>
+        <h2>${cat.name}</h2>
+        <div style="display:flex;justify-content:space-between;margin:1rem 0;">
+            <span>Budget :</span>
+            <input type="number" value="${cat.budget.toFixed(2)}" onchange="updateCategoryBudget(${index}, this.value)">
+        </div>
+        <div style="display:flex;justify-content:space-between;"><span>Dépensé :</span><span>${spent.toFixed(2)} €</span></div>
+        <div style="font-size:1.3rem;font-weight:600;margin:1.2rem 0;">
+            Reste à dépenser : <span class="${remClass}">${rem.toFixed(2)} €</span>
+        </div>
+        <hr style="border-color:rgba(255,255,255,0.15); margin:1.5rem 0;">
+        <h3>Ajouter une dépense</h3>
+        <input type="text" id="expenseName" placeholder="Description (ex: Supermarché)">
+        <input type="number" id="expenseAmount" placeholder="Montant €" step="0.01">
+        <input type="file" id="expenseFile" accept="image/*,application/pdf">
+        <button onclick="addExpense(${index})" style="margin-top:0.8rem;width:100%;">Ajouter</button>
+        <hr style="border-color:rgba(255,255,255,0.15); margin:1.8rem 0 1rem;">
+        <h3>Dépenses enregistrées</h3>
+        ${expensesHTML}
+    </div>`;
+}
+
+function addExpense(index){
+    const name = document.getElementById("expenseName").value.trim();
+    const amount = parseFloat(document.getElementById("expenseAmount").value);
+    const file = document.getElementById("expenseFile").files[0];
+    if(!name || isNaN(amount) || amount<=0){ alert("Veuillez remplir le nom et un montant valide (>0)."); return; }
+    const expense={name,amount};
+    if(file){
+        const reader=new FileReader();
+        reader.onload=function(e){ expense.file=e.target.result; data.categories[index].expenses.push(expense); save(); renderDetail(index); };
+        reader.readAsDataURL(file);
+    }else{
+        data.categories[index].expenses.push(expense);
+        save(); renderDetail(index);
+    }
+}
+
+function openReceipt(catIndex,expIndex){
+    const expense = data.categories[catIndex].expenses[expIndex];
+    if(!expense || !expense.file){ alert("Aucune facture / justificatif attaché à cette dépense."); return; }
+    const content=document.getElementById("receiptContent");
+    if(expense.file.includes("application/pdf") || expense.file.includes("pdf;base64")){
+        content.innerHTML=`<iframe src="${expense.file}" style="width:100%;height:80vh;border:none;"></iframe>`;
+    } else {
+        content.innerHTML=`<img src="${expense.file}" alt="Justificatif" onclick="this.style.transform=this.style.transform==='scale(2.5)'?'scale(1)':'scale(2.5)'">`;
+    }
+    document.getElementById("receiptModal").style.display="flex";
+}
+
+function closeReceipt(){ document.getElementById("receiptModal").style.display="none"; document.getElementById("receiptContent").innerHTML=""; }
+function deleteExpense(catIndex,expIndex){ if(!confirm("Supprimer cette dépense ?")) return; data.categories[catIndex].expenses.splice(expIndex,1); save(); renderDetail(catIndex);}
+function deleteCategory(index){ if(!confirm("Voulez-vous vraiment supprimer cette catégorie et toutes ses dépenses ?")) return; data.categories.splice(index,1); save(); renderDashboard(); }
+
+renderDashboard();
+</script>
+</body>
+</html>
